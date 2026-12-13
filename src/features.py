@@ -13,7 +13,7 @@ TARGET = "Machine failure"
 ID_COLS = ["UDI", "Product ID"]
 # Failure-mode columns describe the failure itself: using them as features is target leakage.
 LEAKY = ["TWF", "HDF", "PWF", "OSF", "RNF"]
-TYPE_ORDER = ["L", "H", "M"]
+TYPE_ORDER = ["L", "M", "H"]
 SENSORS = [
     "Air temperature [K]",
     "Process temperature [K]",
