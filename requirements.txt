@@ -1,10 +1,15 @@
-# STC-MLOps2026 template: Day 1 tools (Python 3.11)
+# STC-MLOps2026 (Python 3.11)
 pandas>=2.1
 numpy>=1.26
-scikit-learn>=1.4
+scikit-learn>=1.5
 matplotlib>=3.8
 pyyaml>=6.0
 dvc>=3.50
 mlflow>=2.14
 great_expectations>=1.0
 jupyter
+# Assignment 2
+optuna>=3.6
+prefect>=3.0
+pytest>=8.0
+ruff>=0.5

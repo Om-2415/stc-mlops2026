@@ -17,3 +17,9 @@ mlflow.db
 
 # Outputs
 metrics.json
+
+# Prefect / tooling
+.prefect/
+.pytest_cache/
+.ruff_cache/
+.DS_Store

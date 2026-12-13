@@ -69,3 +69,39 @@ AI4I 2020 Predictive Maintenance Dataset, UCI Machine Learning Repository, licen
 
 Program Coordinators: Dr. Gaurav Tripathi (Bennett University) and Dr. Vishal Krishna Singh (University of Essex, UK).
 Questions during the program: the program WhatsApp group or the daily Q&A hour.
+
+## Assignment 2: tuned, registered and tested model with CI
+
+```bash
+pip install -r requirements.txt
+python scripts/get_data.py && python src/validate.py && python src/prepare.py
+
+# 1. Tracking server (SQLite backend), UI on http://127.0.0.1:5000
+mlflow server --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts --port 5000
+python src/train.py                  # one run in experiment ai4i-failure
+
+# 2. Optuna search: 30 nested runs, max recall s.t. precision >= 0.5 in every CV fold
+python src/tune.py --trials 30       # writes the winner back to params.yaml
+
+# 3. Registry: ai4i-clf, alias champion, score five test rows from models:/ai4i-clf@champion
+python src/register.py
+
+# 4. Prefect flow: validate -> prepare -> train -> register -> score
+prefect server start                 # optional UI on http://127.0.0.1:4200
+python src/flow.py
+
+# 5. Tests and lint (CI runs the same on every push and pull request)
+ruff check src tests
+pytest -v
+```
+
+| Path | Purpose |
+|---|---|
+| `src/features.py` | Feature engineering and preprocessing (inside the model pipeline) |
+| `src/model.py` | Model factory (random forest / histogram gradient boosting + decision threshold) and metrics |
+| `src/tune.py` | Optuna search logged as nested MLflow runs |
+| `src/register.py` | Registry, champion promotion gate, scoring with `models:/ai4i-clf@champion` |
+| `src/flow.py` | Prefect flow |
+| `tests/` | Code, data and model tests |
+| `.github/workflows/ci.yml` | Lint + tests on every push and pull request, then a Docker build |
+| `Dockerfile` | Training image |
