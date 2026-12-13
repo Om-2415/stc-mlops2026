@@ -1,9 +1,12 @@
 prepare:
   test_size: 0.2
   seed: 42
-
 train:
-  model: random_forest   # or logistic_regression
-  n_estimators: 200
-  max_depth: null
+  family: random_forest
+  threshold: 0.6044
+  hyperparams:
+    n_estimators: 350
+    max_depth: 7
+    min_samples_leaf: 10
+    max_features: 0.7066011376712691
   seed: 42

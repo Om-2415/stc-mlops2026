@@ -1,0 +1,9 @@
+# What CI needs to lint and test (no DVC, Great Expectations, Jupyter or Prefect server).
+pandas>=2.1
+numpy>=1.26
+scikit-learn>=1.5
+pyyaml>=6.0
+mlflow>=2.14
+optuna>=3.6
+pytest>=8.0
+ruff>=0.5
