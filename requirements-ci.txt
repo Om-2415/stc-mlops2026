@@ -7,3 +7,6 @@ mlflow>=2.14
 optuna>=3.6
 pytest>=8.0
 ruff>=0.5
+# Assignment 3 (API tests)
+fastapi>=0.115
+httpx>=0.27

@@ -105,3 +105,43 @@ pytest -v
 | `tests/` | Code, data and model tests |
 | `.github/workflows/ci.yml` | Lint + tests on every push and pull request, then a Docker build |
 | `Dockerfile` | Training image |
+
+## Assignment 3: serve, load-test and canary-release the model
+
+```bash
+pip install -r requirements.txt
+
+# MLflow server: allow the containers to reach it as host.docker.internal
+mlflow server --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts --port 5000 \
+  --allowed-hosts "localhost:5000,127.0.0.1:5000,host.docker.internal:5000"
+
+# 1. API (local): GET /health, POST /predict, Swagger on http://localhost:8000/docs
+uvicorn src.api:app --port 8000
+
+# 2. Container
+docker build -f Dockerfile.api -t ai4i-api:0.1 .
+docker run --rm -p 8000:8000 -e MLFLOW_TRACKING_URI=http://host.docker.internal:5000 \
+  -v "$PWD/mlartifacts:$PWD/mlartifacts:ro" ai4i-api:0.1
+
+# 3. Load test at 10, 50 and 100 users, 2 minutes each
+bash loadtest/run_load.sh
+
+# 4. Challenger: max_depth 12, registered as ai4i-clf@challenger
+python src/challenger.py
+
+# 5. Canary: Nginx sends 90% to @champion and 10% to @challenger
+export MLARTIFACTS="$PWD/mlartifacts"
+docker compose -f deploy/docker-compose.canary.yml up -d
+python scripts/canary_check.py --n 600
+```
+
+| Path | Purpose |
+|---|---|
+| `src/api.py` | FastAPI service: loads `models:/ai4i-clf@champion`, validates input against the data contract |
+| `Dockerfile.api`, `requirements-api.txt` | Serving image `ai4i-api:0.1` |
+| `loadtest/` | Locust test, runner script and results |
+| `src/challenger.py` | Registers a second version with alias `challenger` |
+| `deploy/` | Docker Compose + Nginx weighted route for the 90/10 canary |
+| `scripts/canary_check.py`, `scripts/load_table.py` | Canary split count and load-test table |
+| `docs/rollout_plan.md` | Staged rollout plan with rollback thresholds |
+| `tests/test_api.py` | API and input-validation tests |
