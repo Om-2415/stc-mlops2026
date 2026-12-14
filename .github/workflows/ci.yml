@@ -45,3 +45,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build training image
         run: docker build -t ai4i-train:${{ github.sha }} .
+      - name: Build serving image
+        run: docker build -f Dockerfile.api -t ai4i-api:${{ github.sha }} .

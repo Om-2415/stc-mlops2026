@@ -1,0 +1,11 @@
+# Serving image only: MLflow client (no server), the model's libraries and the web stack.
+# Keep mlflow-skinny on the same version as the tracking server (3.18.1 here).
+mlflow-skinny==3.18.1
+scikit-learn>=1.6
+skops>=0.10
+pandas>=2.1
+numpy>=1.26
+pyyaml>=6.0
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
