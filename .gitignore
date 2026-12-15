@@ -23,3 +23,8 @@ metrics.json
 .pytest_cache/
 .ruff_cache/
 .DS_Store
+
+# Assignment 4: generated windows and large reports
+data/drift/
+reports/drift/*.html
+models/edge/rf_reference.joblib

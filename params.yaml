@@ -10,3 +10,9 @@ train:
     min_samples_leaf: 10
     max_features: 0.7066011376712691
   seed: 42
+edge:
+  hidden_layers: [64, 32]
+  alpha: 0.001
+  max_iter: 600
+  min_recall: 0.80      # threshold = best out-of-fold F1 with recall >= this
+  seed: 42

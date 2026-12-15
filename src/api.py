@@ -4,6 +4,8 @@ At start-up it loads models:/<MODEL_NAME>@<MODEL_ALIAS> (default models:/ai4i-cl
 MLflow registry and serves:
   GET  /health   -> liveness plus which model version is loaded
   POST /predict  -> failure probability, predicted label and model version for one machine reading
+  GET  /metrics  -> Prometheus metrics (src/metrics.py): requests, latency, predictions by label,
+                    mean failure probability and the input readings (for drift panels)
 
 Requests are validated against the Day 1 data contract (src/validate.py RANGES): out-of-range values,
 an unknown machine Type, unknown fields or process temperature <= air temperature get a 422.
@@ -20,11 +22,12 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 import pandas as pd
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from src import metrics  # noqa: E402
 from src.validate import RANGES  # noqa: E402  (Day 1 data contract)
 
 MODEL_NAME = os.environ.get("MODEL_NAME", "ai4i-clf")
@@ -107,12 +110,32 @@ async def lifespan(app: FastAPI):
         model, version = load_registered()
         STATE.update(model=single_threaded(model), version=version, alias=MODEL_ALIAS)
     STATE["loaded_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    metrics.set_model(MODEL_NAME, STATE["alias"], STATE["version"])
     log.info("loaded models:/%s@%s version=%s", MODEL_NAME, STATE["alias"], STATE["version"])
     yield
     STATE.clear()
 
 
-app = FastAPI(title="AI4I failure prediction API", version="0.1", lifespan=lifespan)
+app = FastAPI(title="AI4I failure prediction API", version="0.2", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def prometheus_middleware(request: Request, call_next):
+    """Count every request and time it, including the 422s that never reach the model."""
+    t0 = time.perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        metrics.observe_request(request.method, request.url.path, status, time.perf_counter() - t0)
+
+
+@app.get("/metrics", include_in_schema=False)
+def prometheus_metrics():
+    body, content_type = metrics.exposition()
+    return Response(body, media_type=content_type)
 
 
 @app.get("/health")
@@ -130,6 +153,7 @@ def predict(reading: MachineReading, response: Response):
     proba = float(model.predict_proba(X)[0, 1])
     label = int(proba >= threshold)  # same rule as FixedThresholdClassifier.predict, one pass
     ms = (time.perf_counter() - t0) * 1000
+    metrics.observe_prediction(reading.model_dump(exclude={"type"}), proba, label, STATE["version"])
     response.headers["X-Model-Version"] = STATE["version"]
     response.headers["X-Model-Alias"] = STATE["alias"]
     # One line per request: which model served it. Used as canary evidence.
