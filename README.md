@@ -145,3 +145,22 @@ python scripts/canary_check.py --n 600
 | `scripts/canary_check.py`, `scripts/load_table.py` | Canary split count and load-test table |
 | `docs/rollout_plan.md` | Staged rollout plan with rollback thresholds |
 | `tests/test_api.py` | API and input-validation tests |
+
+## Assignment 4: monitoring, drift and an edge model
+
+```bash
+pip install -r requirements.txt            # adds prometheus-client, evidently, onnx, onnxruntime, skl2onnx
+
+# Part A: monitoring (MLflow server running on :5000 as in Assignment 3)
+docker compose -f monitoring/docker-compose.yml up -d --build    # API :8000, Prometheus :9090, Grafana :3000
+python scripts/replay_drift.py --window normal                     # 1,000 normal test rows
+python scripts/replay_drift.py --window drifted                    # 1,000 rows: torque +15%, temperatures +3 K
+python src/drift_report.py                                         # Evidently report -> reports/drift/
+python src/retrain_trigger.py --window normal                      # OK
+python src/retrain_trigger.py --window drifted                     # RETRAINING TRIGGERED (add --retrain for the Prefect flow)
+
+# Part B: edge model
+python src/edge.py                                                 # MLP -> ONNX FP32 (parity check) -> INT8
+docker build -f Dockerfile.edge -t ai4i-edge:0.1 .
+docker run --name ai4i-edge-bench --cpus=1 --memory=512m ai4i-edge:0.1   # size, latency, F1, recall
+```

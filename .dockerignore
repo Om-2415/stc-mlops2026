@@ -9,3 +9,8 @@ loadtest/results
 notebooks
 **/__pycache__
 *.pdf
+# Dockerfile.edge needs the processed train / test split (about 0.5 MB)
+!data/processed
+!data/processed/*.csv
+reports
+models

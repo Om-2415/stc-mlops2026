@@ -1,0 +1,57 @@
+{
+  "window": "drifted",
+  "reference_rows": 8000,
+  "current_rows": 1000,
+  "drifted_features": 3,
+  "evidently_psi_torque": 0.364,
+  "features": [
+    {
+      "feature": "Air temperature [K]",
+      "method": "Wasserstein distance (normed)",
+      "score": 1.5179,
+      "threshold": 0.1,
+      "drifted": true,
+      "psi": 2.6829
+    },
+    {
+      "feature": "Process temperature [K]",
+      "method": "Wasserstein distance (normed)",
+      "score": 2.0494,
+      "threshold": 0.1,
+      "drifted": true,
+      "psi": 3.7136
+    },
+    {
+      "feature": "Rotational speed [rpm]",
+      "method": "Wasserstein distance (normed)",
+      "score": 0.0432,
+      "threshold": 0.1,
+      "drifted": false,
+      "psi": 0.0147
+    },
+    {
+      "feature": "Torque [Nm]",
+      "method": "Wasserstein distance (normed)",
+      "score": 0.5967,
+      "threshold": 0.1,
+      "drifted": true,
+      "psi": 0.3232
+    },
+    {
+      "feature": "Tool wear [min]",
+      "method": "Wasserstein distance (normed)",
+      "score": 0.05,
+      "threshold": 0.1,
+      "drifted": false,
+      "psi": 0.0214
+    },
+    {
+      "feature": "Type",
+      "method": "Jensen-Shannon distance",
+      "score": 0.0203,
+      "threshold": 0.1,
+      "drifted": false,
+      "psi": NaN
+    }
+  ]
+}

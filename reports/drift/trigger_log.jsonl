@@ -1,0 +1,2 @@
+{"time": "2026-12-15T14:31:51+00:00", "window": "normal", "rows": 1000, "psi_torque": 0.0076, "evidently_psi_torque": 0.0112, "drifted_features": 0, "drifted": [], "fired": false, "reasons": []}
+{"time": "2026-12-15T14:32:27+00:00", "window": "drifted", "rows": 1000, "psi_torque": 0.3232, "evidently_psi_torque": 0.364, "drifted_features": 3, "drifted": ["Air temperature [K]", "Process temperature [K]", "Torque [Nm]"], "fired": true, "reasons": ["PSI(torque) = 0.323 > 0.2", "3 features drifted >= 3"]}

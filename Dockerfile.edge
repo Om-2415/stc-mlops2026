@@ -1,0 +1,21 @@
+# CPU-limited edge benchmark: trains the MLP, exports FP32 / INT8 ONNX, then benchmarks all models.
+# build: docker build -f Dockerfile.edge -t ai4i-edge:0.1 .
+# run:   docker run --name ai4i-edge-bench --cpus=1 --memory=512m ai4i-edge:0.1
+#        docker cp ai4i-edge-bench:/app/models/edge/benchmark.md models/edge/benchmark_container.md
+# Data and code are copied into the image (no bind mounts), so it also works from ~/Downloads on macOS.
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1
+WORKDIR /app
+COPY requirements-edge.txt .
+RUN pip install --no-cache-dir -r requirements-edge.txt
+
+COPY params.yaml .
+COPY src/ src/
+COPY scripts/benchmark_edge.py scripts/
+COPY data/processed/ data/processed/
+
+RUN useradd --create-home --uid 10001 app && mkdir -p models/edge && chown -R app /app
+USER app
+
+CMD ["sh", "-c", "python src/edge.py && echo && python scripts/benchmark_edge.py --with-rf"]

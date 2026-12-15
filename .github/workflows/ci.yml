@@ -47,3 +47,16 @@ jobs:
         run: docker build -t ai4i-train:${{ github.sha }} .
       - name: Build serving image
         run: docker build -f Dockerfile.api -t ai4i-api:${{ github.sha }} .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Get data for the edge image
+        run: |
+          pip install "pandas<3" scikit-learn pyyaml
+          python scripts/get_data.py && python src/prepare.py
+      - name: Build edge benchmark image and run it on 1 CPU / 512 MB
+        run: |
+          docker build -f Dockerfile.edge -t ai4i-edge:${{ github.sha }} .
+          docker run --rm --cpus=1 --memory=512m ai4i-edge:${{ github.sha }}
+      - name: Validate the monitoring stack
+        run: MLARTIFACTS=/tmp docker compose -f monitoring/docker-compose.yml config -q

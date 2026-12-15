@@ -1,0 +1,29 @@
+# Live early-warning alerts on the API's input readings. Training data: mean torque 40.0 Nm (sd 10),
+# mean air temperature 300.0 K (sd 2). The offline retraining decision is src/retrain_trigger.py (PSI / Evidently).
+groups:
+  - name: ai4i-drift
+    rules:
+      - alert: TorqueMeanShift
+        expr: |
+          rate(ai4i_input_value_sum{feature="torque_nm"}[1m])
+            / rate(ai4i_input_value_count{feature="torque_nm"}[1m]) > 43
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "Mean torque over the last minute is above 43 Nm (training mean 40 Nm): possible drift"
+      - alert: AirTemperatureShift
+        expr: |
+          rate(ai4i_input_value_sum{feature="air_temperature_k"}[1m])
+            / rate(ai4i_input_value_count{feature="air_temperature_k"}[1m]) > 301.5
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "Mean air temperature over the last minute is above 301.5 K (training mean 300 K)"
+      - alert: HighRejectionRate
+        expr: |
+          sum(rate(ai4i_http_requests_total{path="/predict",status="422"}[1m]))
+            / sum(rate(ai4i_http_requests_total{path="/predict"}[1m])) > 0.05
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 5% of /predict requests fail the data contract (422)"
